@@ -1,0 +1,36 @@
+# Daftar izin konteks build paket Docker (TSK-M33, DEC-39). Konteks = folder zevrigo_lab; BuildKit membaca berkas ini
+# karena namanya <Dockerfile>.dockerignore di samping Dockerfile. Yang tidak diizinkan di bawah tidak dikirim ke Docker,
+# termasuk ai_advisory_hub, .agent, zevrigo-wallet, .git, hasil build, rust-toolchain.toml, dan .cargo.
+# Sejak 13 Des 2026 (Q295): zevrigo (git worktree inti), zevrigo-explorer-regtest, zevrigo-node-regtest di zevrigo-regtest/ di
+# zevrigo_lab -- jalur di bawah berprefiks zevrigo-regtest/; zevrigo-blog TETAP di zevrigo_lab/ (tanpa prefiks).
+*
+!zevrigo-regtest/zevrigo/Cargo.toml
+!zevrigo-regtest/zevrigo/Cargo.lock
+!zevrigo-regtest/zevrigo/crates
+!zevrigo-regtest/zevrigo/apps/node
+!zevrigo-regtest/zevrigo/apps/cli
+!zevrigo-regtest/zevrigo/apps/miner
+!zevrigo-regtest/zevrigo/tests
+!zevrigo-regtest/zevrigo/vendor
+!zevrigo-regtest/zevrigo-explorer-regtest/Cargo.toml
+!zevrigo-regtest/zevrigo-explorer-regtest/Cargo.lock
+!zevrigo-regtest/zevrigo-explorer-regtest/src
+!zevrigo-regtest/zevrigo-explorer-regtest/web
+!zevrigo-regtest/zevrigo-node-regtest/Cargo.toml
+!zevrigo-regtest/zevrigo-node-regtest/Cargo.lock
+!zevrigo-regtest/zevrigo-node-regtest/src
+!zevrigo-regtest/zevrigo-node-regtest/mesin
+!zevrigo-blog
+# Hasil build dan paket npm. Jangan memakai pola **/target atau **/out: crates/pow/src/target adalah modul Rust (Q151
+# percobaan 1 gagal karena itu).
+**/node_modules
+**/.git
+**/.next
+zevrigo-regtest/zevrigo/target
+zevrigo-regtest/zevrigo-explorer-regtest/target
+zevrigo-regtest/zevrigo-node-regtest/target
+zevrigo-regtest/zevrigo-node-regtest/mesin/target
+zevrigo-regtest/zevrigo-explorer-regtest/web/out
+zevrigo-blog/out
+**/*.tsbuildinfo
+**/next-env.d.ts
