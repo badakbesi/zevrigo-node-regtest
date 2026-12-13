@@ -86,7 +86,8 @@ jobs:
           install -m 755 zevrigo-regtest/target/release/zevrigo-regtest "$D/"
           install -m 755 "zevrigo-regtest/paket/$PAKET.sh" "$D/"
           install -m 644 zevrigo-regtest/paket/README.md zevrigo-regtest/LICENSE-MIT zevrigo-regtest/LICENSE-APACHE "$D/"
-          strip "$D"/zevrigo-*
+          # Hanya program (skrip awal zevrigo-regtest-peserta.sh juga cocok dengan pola zevrigo-*, Q302).
+          for b in zevrigo-node zevrigo-miner zevrigo-cli zevrigo-regtest; do strip "$D/$b"; done
           bash -n "$D/$PAKET.sh"
           ls -l "$D"
 
@@ -97,7 +98,7 @@ jobs:
           for b in zevrigo-node zevrigo-miner zevrigo-cli zevrigo-regtest; do ./$b --version; done
           ./zevrigo-node --help | grep -q -- '--seed-resmi'
           ./zevrigo-miner --help | grep -q -- '--blocks'
-          G=$(for b in zevrigo-*; do objdump -T "$b" | grep -o 'GLIBC_[0-9.]*'; done | sort -uV | tail -n 1)
+          G=$(for b in zevrigo-node zevrigo-miner zevrigo-cli zevrigo-regtest; do objdump -T "$b" | grep -o 'GLIBC_[0-9.]*'; done | sort -uV | tail -n 1)
           echo "glibc tertinggi yang dibutuhkan: $G"
           [ "$(printf '%s\n' "$G" GLIBC_2.35 | sort -V | tail -n 1)" = GLIBC_2.35 ] || { echo "butuh glibc lebih baru dari 2.35"; exit 1; }
           ldd zevrigo-miner
