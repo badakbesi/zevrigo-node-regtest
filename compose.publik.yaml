@@ -116,7 +116,7 @@ services:
     # publik). Setiap 30 detik membaca tinggi chain; menambang satu blok hanya bila tinggi tidak naik selama ZVRG_DIAM detik
     # (bawaan 300), misalnya saat PC mati. Selama miner-berkala PC jalan (satu blok per 120 detik) layanan ini diam. Sesudah
     # mulai juga menunggu ZVRG_DIAM detik, agar node seed yang baru menyala sempat sinkron dulu. ZVRG_PAYOUT = payload x-only
-    # alamat penambang PC (publik, dari /data/payout-penambang node-penambang; wallet penambang baru 28 November 2026, Q212b); tidak ada kunci rahasia di VPS.
+    # alamat penambang PC (publik, dari /data/payout-penambang node-penambang; wallet penambang baru 13 Desember 2026, Q296); tidak ada kunci rahasia di VPS.
     image: zevrigo:regtest
     pull_policy: never
     entrypoint: ["/bin/sh", "-c"]
@@ -138,7 +138,7 @@ services:
           sleep 30
         done
     environment:
-      ZVRG_PAYOUT: "bce31560d861cd41eb26456a472df2f8e86408a67d303bd10a384cc9e3d793db"
+      ZVRG_PAYOUT: "688706d357a36161a74646a7a6489f479696dfad8c68ca9850dd2ff688f52b11"
       ZVRG_DIAM: ${ZVRG_DIAM:-300}
     tmpfs:
       - /data
