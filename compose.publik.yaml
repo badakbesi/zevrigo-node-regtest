@@ -2,23 +2,24 @@
 # v0.1 Bagian 7). Dipakai bersama compose.yaml. Setiap layanan punya profile; tanpa COMPOSE_PROFILES tidak ada layanan publik
 # yang dinyalakan:
 #
-#   demo  SUSUNAN VPS RESMI (TSK-M76, DEC-47): sama persis di setiap VPS resmi Zevrigo; sekarang SATU VPS resmi (DEC-48):
-#         node (seed), node-pengamat, explorer, gerbang-rpc, node-faucet + faucet, penambang-cadangan, cloudflared-zevrigo
-#   pc    komputer pencipta: node-penambang + miner-berkala, node-treasury (kunci kantong treasury tidak pernah di VPS)
+#   demo  SUSUNAN VPS RESMI (TSK-M76, DEC-47), NETRAL sejak 15 Des 2026 (pencipta): node (seed), explorer, gerbang-rpc,
+#         cloudflared-zevrigo. VPS tidak memegang wallet atau frasa dan tidak menambang.
+#   pc    komputer pencipta: node-penambang + miner-berkala, node-treasury, faucet + cloudflared-faucet (wallet faucet dan
+#         kunci kantong treasury tidak pernah di VPS)
 #
 # VPS resmi: berkas ini dan compose.yaml disalin apa adanya (scripts/vps-resmi-pasang.sh) ke ~/zevrigo-regtest/susunan, dan semua pilihan dibaca
-# dari ~/zevrigo-regtest/susunan/.env (contoh scripts/vps-resmi.env.contoh: COMPOSE_FILE, COMPOSE_PROFILES, ZVRG_HOST_SEED, ZVRG_DIAM). Perintahnya
+# dari ~/zevrigo-regtest/susunan/.env (contoh scripts/vps-resmi.env.contoh: COMPOSE_FILE, COMPOSE_PROFILES, ZVRG_HOST_SEED). Perintahnya
 # sama di setiap VPS:
 #   cd ~/zevrigo-regtest/susunan && docker compose up -d --no-build        (berhenti: docker compose stop)
 # Yang memang berbeda antar-VPS hanya token tunnel (~/zevrigo-regtest/rahasia/tunnel.env), nama host seed VPS itu (ZVRG_HOST_SEED, karena setiap seed
-# punya PeerId sendiri), jeda penambang cadangan (ZVRG_DIAM, agar dua VPS tidak menambang bersamaan), dan isi volume data.
+# punya PeerId sendiri), dan isi volume data.
 # Pemeriksaan keseragaman: scripts/vps-resmi-periksa.sh (membandingkan ~/zevrigo-regtest/susunan/VERSI dan keadaan setiap VPS).
 #
 # PC:  COMPOSE_PROFILES=pc docker compose -f compose.yaml -f compose.publik.yaml up -d
 #
 # Image zevrigo:regtest dibangun di PC (docker compose ... build node) lalu dikirim ke VPS dengan docker save/load; ID image sama
-# di semua mesin. Node di PC tersambung ke seed lewat alamat publik, sama seperti peserta. PC mati: tidak ada blok dari
-# miner-berkala; penambang-cadangan di VPS menambang bila chain diam ZVRG_DIAM detik; layanan publik tetap menjawab.
+# di semua mesin. Node di PC tersambung ke seed lewat alamat publik, sama seperti peserta. PC mati: tidak ada blok (VPS netral
+# tidak menambang) dan faucet tidak menjawab; seed, explorer, dan gerbang RPC tetap menjawab.
 #
 # Token tunnel TIDAK disimpan di repo. Satu tunnel Cloudflare `zevrigo` (DEC-48; akun domain zevrigo.online, layanan
 # cloudflared-zevrigo); token di ${HOME}/zevrigo-regtest/rahasia/tunnel.env (izin 600, satu baris TUNNEL_TOKEN=). Route ("Published application"),
@@ -26,7 +27,9 @@
 #   zevrigo-regtest-explorer.zevrigo.online    -> localhost:28802   explorer
 #   zevrigo-regtest-seed-p2p.zevrigo.online    -> localhost:28803   seed P2P WebSocket (TLS diputus Cloudflare) = ZVRG_HOST_SEED
 #   zevrigo-regtest-gerbang-rpc.zevrigo.online -> localhost:28804   gerbang RPC wallet peserta (TSK-M53)
-#   zevrigo-regtest-faucet.zevrigo.online      -> node-faucet:28805 faucet demo (TSK-M54), lewat jaringan Docker
+# Faucet TIDAK di tunnel ini sejak 15 Des 2026: tunnel PC sendiri `zevrigo-regtest-faucet` (layanan cloudflared-faucet), token di
+# ${HOME}/zevrigo-regtest/rahasia/tunnel-faucet.env PC (izin 600), satu route:
+#   zevrigo-regtest-faucet.zevrigo.online      -> http://127.0.0.1:28805 faucet demo (TSK-M54), namespace node-penambang PC
 # Blog resmi tidak di VPS (Q186): https://zevrigo.online.
 #
 # Node lain bergabung dengan --seed-resmi (Q191, DEC-43: seed bawaan node, alamat dan PeerId di dalam node), atau dengan alamat:
@@ -42,15 +45,15 @@
 # bersama genesis testnet (TSK-F06).
 #
 # Batas sumber daya sama di setiap VPS (TSK-M76): seed 384 MiB / 1 CPU; explorer, node lain, gerbang RPC, faucet 256 MiB /
-# 0,5 CPU; penambang cadangan 128 MiB / 0,5 CPU (terukur Q125: node sekitar 10 MiB, node baru sinkron 8 detik).
+# 0,5 CPU (terukur Q125: node sekitar 10 MiB, node baru sinkron 8 detik).
 #
 # Jaringan demo (DEC-34, TSK-M47): node operator di container dan volume sendiri, tersambung ke seed resmi bawaan lewat alamat
 # publik (internet dan Cloudflare, seperti peserta):
-#   node-penambang  tempat miner-berkala (PC)      node-treasury  wallet treasury (PC)
-#   node-faucet     layanan faucet (setiap VPS)    node-pengamat  hanya menerima siaran, saksi (setiap VPS)
+#   node-penambang  tempat miner-berkala dan faucet (PC)      node-treasury  wallet treasury (PC)
+# node-faucet, node-pengamat, dan penambang-cadangan di VPS ditiadakan 15 Des 2026 (VPS netral, pencipta).
 #
-# faucet (TSK-M54 bagian B): zevrigo-regtest mode faucet di namespace node-faucet, wallet panas regtest di volume sendiri
-# (zvrg-faucet-dompet: faucet-frasa.txt dibuat sekali dan faucet-batas.json); setiap VPS resmi punya wallet panas sendiri. Halaman
+# faucet (TSK-M54 bagian B): zevrigo-regtest mode faucet di namespace node-penambang (PC), wallet panas regtest di volume sendiri
+# (zvrg-faucet-dompet: faucet-frasa.txt dibuat sekali dan faucet-batas.json); satu wallet faucet, hanya di PC. Halaman
 # /faucet/ explorer memanggil faucet (--faucet-origin di bawah). Diisi ulang bertahap dari kantong Faucet treasury:
 #   COMPOSE_PROFILES=pc docker compose -f compose.yaml -f compose.publik.yaml exec node-treasury zevrigo-cli --datadir /data send \
 #     --dari <alamat kantong Faucet> --to <alamat faucet dari log: alamat faucet:> --amount 10000
@@ -109,53 +112,10 @@ services:
     stop_grace_period: 10s
     restart: unless-stopped
 
-  penambang-cadangan:
-    profiles: ["demo"]
-    # Q181 (21 November 2026, pencipta: penambang cadangan di VPS, mode cadangan, hadiah ke alamat penambang PC, pasang
-    # secepatnya; TSK-M76: di setiap VPS resmi, ZVRG_DIAM berbeda per VPS lewat ~/zevrigo-regtest/susunan/.env): di namespace node seed (RPC 127.0.0.1:28801 bawaan zevrigo-cli dan zevrigo-miner, tidak lewat gerbang
-    # publik). Setiap 30 detik membaca tinggi chain; menambang satu blok hanya bila tinggi tidak naik selama ZVRG_DIAM detik
-    # (bawaan 300), misalnya saat PC mati. Selama miner-berkala PC jalan (satu blok per 120 detik) layanan ini diam. Sesudah
-    # mulai juga menunggu ZVRG_DIAM detik, agar node seed yang baru menyala sempat sinkron dulu. ZVRG_PAYOUT = payload x-only
-    # alamat penambang PC (publik, dari /data/payout-penambang node-penambang; wallet penambang baru 13 Desember 2026, Q296); tidak ada kunci rahasia di VPS.
-    image: zevrigo:regtest
-    pull_policy: never
-    entrypoint: ["/bin/sh", "-c"]
-    command:
-      - |
-        case "$$ZVRG_PAYOUT" in *[!0-9a-f]* | "") echo "penambang-cadangan: ZVRG_PAYOUT tidak sah, tidak menambang"; exec sleep infinity ;; esac
-        [ "$${#ZVRG_PAYOUT}" -eq 64 ] || { echo "penambang-cadangan: ZVRG_PAYOUT bukan 64 hex, tidak menambang"; exec sleep infinity; }
-        echo "penambang-cadangan: menambang satu blok bila tinggi tidak naik $$ZVRG_DIAM detik"
-        last=""; since=$$(date +%s)
-        while :; do
-          h=$$(zevrigo-cli info 2>/dev/null | sed -n 's/^tinggi: //p')
-          now=$$(date +%s)
-          if [ -n "$$h" ] && [ "$$h" != "$$last" ]; then last=$$h; since=$$now; fi
-          if [ -n "$$h" ] && [ $$((now - since)) -ge "$$ZVRG_DIAM" ]; then
-            echo "penambang-cadangan: tinggi $$h diam $$((now - since)) detik, menambang satu blok"
-            zevrigo-miner --payout "$$ZVRG_PAYOUT" --blocks 1 || echo "penambang-cadangan: putaran gagal, dicoba lagi"
-            since=$$(date +%s)
-          fi
-          sleep 30
-        done
-    environment:
-      ZVRG_PAYOUT: "688706d357a36161a74646a7a6489f479696dfad8c68ca9850dd2ff688f52b11"
-      ZVRG_DIAM: ${ZVRG_DIAM:-300}
-    tmpfs:
-      - /data
-    network_mode: "service:node"
-    init: true
-    depends_on:
-      - node
-    mem_limit: 128m
-    cpus: 0.5
-    stop_grace_period: 10s
-    restart: unless-stopped
-
   cloudflared-zevrigo:
     profiles: ["demo"]
     # Q187 (22 November 2026, pencipta): tunnel `zevrigo` untuk host *.zevrigo.online (DEC-48),
-    # route di kepala berkas. localhost = namespace node seed, dan faucet mempercayai CF-Connecting-IP dari alamat layanan
-    # node (--trust-proxy-host node). Token tidak di repo.
+    # route di kepala berkas. localhost = namespace node seed. Token tidak di repo.
     image: cloudflare/cloudflared@sha256:4955524aeaa379e154023d5a027c250f7b35041a2e7e950cf13f144bc9b9c5ba
     command: ["tunnel", "--no-autoupdate", "run"]
     # Token hanya ada di VPS; required: false agar compose profil pc (PC tanpa berkas ini) tetap terbaca. Di VPS
@@ -224,23 +184,11 @@ services:
     stop_grace_period: 30s
     restart: unless-stopped
 
-  node-faucet:
-    profiles: ["demo"]
-    image: zevrigo:regtest
-    pull_policy: never
-    command: *node-operator
-    volumes:
-      - zvrg-faucet:/data
-    mem_limit: 256m
-    cpus: 0.5
-    stop_grace_period: 30s
-    restart: unless-stopped
-
   faucet:
-    profiles: ["demo"]
-    # TSK-M54 bagian B (DEC-36): zevrigo-regtest mode faucet, RPC node-faucet lewat 127.0.0.1:28801 di namespace yang sama.
-    # Mendengar 0.0.0.0:28805 di jaringan Docker (tanpa port host); cloudflared (namespace node) menjangkaunya lewat
-    # http://node-faucet:28805. CF-Connecting-IP hanya dipercaya dari alamat layanan node (namespace cloudflared).
+    profiles: ["pc"]
+    # TSK-M54 bagian B (DEC-36): zevrigo-regtest mode faucet. 15 Des 2026 (pencipta: VPS netral, faucet ke PC): di namespace
+    # node-penambang (RPC 127.0.0.1:28801), mendengar 127.0.0.1:28805 (bawaan --http-bind) dan hanya dicapai cloudflared-faucet
+    # di namespace yang sama; CF-Connecting-IP dipercaya hanya dari 127.0.0.1. Hidup hanya saat PC menyala.
     image: zevrigo:regtest
     pull_policy: never
     entrypoint: ["zevrigo-regtest"]
@@ -249,37 +197,38 @@ services:
       - faucet
       - --datadir
       - /data
-      - --http-bind
-      - 0.0.0.0
       - --trust-proxy-host
-      - node
+      - 127.0.0.1
       - --allow-origin
       - https://zevrigo-regtest-explorer.zevrigo.online
-    network_mode: "service:node-faucet"
+    network_mode: "service:node-penambang"
     volumes:
       - zvrg-faucet-dompet:/data
     depends_on:
-      - node-faucet
+      - node-penambang
     mem_limit: 256m
     cpus: 0.5
     stop_grace_period: 10s
     restart: unless-stopped
 
-  node-pengamat:
-    profiles: ["demo"]
-    image: zevrigo:regtest
-    pull_policy: never
-    command: *node-operator
-    volumes:
-      - zvrg-pengamat:/data
-    mem_limit: 256m
-    cpus: 0.5
+  cloudflared-faucet:
+    profiles: ["pc"]
+    # 15 Des 2026: tunnel PC `zevrigo-regtest-faucet`, TERPISAH dari tunnel VPS `zevrigo` (satu token tidak boleh hidup di dua
+    # tempat). Satu route: zevrigo-regtest-faucet.zevrigo.online -> http://127.0.0.1:28805. Token hanya di PC:
+    # ${HOME}/zevrigo-regtest/rahasia/tunnel-faucet.env (izin 600, satu baris TUNNEL_TOKEN=); required: false agar compose
+    # tetap terbaca sebelum berkas itu ada.
+    image: cloudflare/cloudflared@sha256:4955524aeaa379e154023d5a027c250f7b35041a2e7e950cf13f144bc9b9c5ba
+    command: ["tunnel", "--no-autoupdate", "run"]
+    env_file:
+      - path: ${HOME}/zevrigo-regtest/rahasia/tunnel-faucet.env
+        required: false
+    network_mode: "service:node-penambang"
+    depends_on:
+      - faucet
     stop_grace_period: 30s
     restart: unless-stopped
 
 volumes:
   zvrg-penambang:
   zvrg-treasury:
-  zvrg-faucet:
   zvrg-faucet-dompet:
-  zvrg-pengamat:

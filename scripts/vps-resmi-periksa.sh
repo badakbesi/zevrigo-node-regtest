@@ -3,7 +3,7 @@
 # komputer pencipta (WSL), kunci SSH semua VPS sudah dimuat ke ssh-agent:
 #   bash scripts/vps-resmi-periksa.sh [alias-ssh ...]        bawaan: zevrigo-vps (satu VPS resmi, DEC-48)
 # Dibaca dari setiap VPS: ~/zevrigo-regtest/susunan/VERSI, sidik compose yang terpasang, ID image zevrigo:regtest, versi Docker dan compose,
-# layanan profile demo yang harus dan yang jalan, tinggi chain seed dan pengamat. Hasil: tabel, lalu SERAGAM (keluar 0) atau
+# layanan profile demo yang harus dan yang jalan, tinggi chain seed (VPS netral 15 Des 2026: tanpa node pengamat). Hasil: tabel, lalu SERAGAM (keluar 0) atau
 # BEDA dengan daftar perbedaan (keluar 1). Tidak mengubah apa pun.
 set -euo pipefail
 
@@ -32,7 +32,7 @@ echo "compose=$(docker compose version --short < /dev/null 2> /dev/null)"
 echo "harus=$(COMPOSE_PROFILES=demo docker compose config --services < /dev/null 2> /dev/null | LC_ALL=C sort | tr "\n" " ")"
 echo "jalan=$(docker compose ps --status running --services < /dev/null 2> /dev/null | LC_ALL=C sort | tr "\n" " ")"
 echo "tinggi_seed=$(timeout 20 docker compose exec -T node zevrigo-cli info < /dev/null 2> /dev/null | sed -n "s/^tinggi: //p")"
-echo "tinggi_pengamat=$(timeout 20 docker compose exec -T node-pengamat zevrigo-cli info < /dev/null 2> /dev/null | sed -n "s/^tinggi: //p")"'
+'
 
 declare -A V
 beda=()
@@ -53,7 +53,7 @@ pendek() { local s; s=$(n "$1" "$2"); s=${s#sha256:}; printf '%s' "${s:0:12}"; }
 printf '%-22s' "hal"
 for a in "${daftar[@]}"; do printf ' | %-26s' "$a"; done
 echo
-for f in nama profiles versi_commit compose_yaml compose_publik image image_simpan docker compose tinggi_seed tinggi_pengamat; do
+for f in nama profiles versi_commit compose_yaml compose_publik image image_simpan docker compose tinggi_seed; do
     printf '%-22s' "$f"
     for a in "${daftar[@]}"; do
         case $f in
@@ -95,7 +95,7 @@ done
 min=""
 max=""
 for a in "${daftar[@]}"; do
-    for f in tinggi_seed tinggi_pengamat; do
+    for f in tinggi_seed; do
         t=$(n "$a" "$f")
         if [[ ! $t =~ ^[0-9]+$ ]]; then
             beda+=("$a: $f tidak terbaca")

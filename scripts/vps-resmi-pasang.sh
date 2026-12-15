@@ -8,7 +8,7 @@
 #   1. compose.yaml dan compose.publik.yaml dari commit HEAD (bukan salinan kerja) disalin ke ~/zevrigo-regtest/susunan; berkas lama ke
 #      ~/zevrigo-regtest/susunan/sebelum/
 #   2. konfigurasi diperiksa, lalu docker compose up -d --no-build --force-recreate: SEMUA layanan dibuat ulang (Q206c). Layanan
-#      yang berbagi namespace jaringan node (explorer, gerbang-rpc, penambang-cadangan, cloudflared*) harus ikut dibuat ulang bila
+#      yang berbagi namespace jaringan node (explorer, gerbang-rpc, cloudflared*) harus ikut dibuat ulang bila
 #      node dibuat ulang; dengan semua dibuat ulang, setiap VPS sesudah pemasangan pasti dalam keadaan yang sama. Gangguan ±1 menit
 #   3. semua layanan profile aktif jalan dalam 90 detik, lalu ~/zevrigo-regtest/susunan/VERSI ditulis
 # Pemasangan pertama di VPS yang masih memakai susunan lama (profile vps, tanpa .env) memakai skrip pemindahan tersendiri
