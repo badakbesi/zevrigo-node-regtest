@@ -4,8 +4,10 @@
 #
 #   demo  SUSUNAN VPS RESMI (TSK-M76, DEC-47), NETRAL sejak 15 Des 2026 (pencipta): node (seed), explorer, gerbang-rpc,
 #         cloudflared-zevrigo. VPS tidak memegang wallet atau frasa dan tidak menambang.
-#   pc    komputer pencipta: node-penambang + miner-berkala, node-treasury, faucet + cloudflared-faucet (wallet faucet dan
-#         kunci kantong treasury tidak pernah di VPS)
+#   pc    komputer pencipta: node-penambang + miner-berkala, node-treasury (kunci kantong treasury tidak pernah di VPS)
+#   pc-faucet  faucet + cloudflared-faucet di PC (wallet faucet tidak pernah di VPS). Profile TERPISAH dan sengaja tidak
+#         ikut `pc`: dinyalakan hanya sesudah wallet faucet lama dipindah ke volume PC (pencipta 15 Des 17.18: faucet nanti),
+#         kalau tidak faucet membuat wallet BARU kosong. Nyalakan: COMPOSE_PROFILES=pc,pc-faucet
 #
 # VPS resmi: berkas ini dan compose.yaml disalin apa adanya (scripts/vps-resmi-pasang.sh) ke ~/zevrigo-regtest/susunan, dan semua pilihan dibaca
 # dari ~/zevrigo-regtest/susunan/.env (contoh scripts/vps-resmi.env.contoh: COMPOSE_FILE, COMPOSE_PROFILES, ZVRG_HOST_SEED). Perintahnya
@@ -185,7 +187,7 @@ services:
     restart: unless-stopped
 
   faucet:
-    profiles: ["pc"]
+    profiles: ["pc-faucet"]
     # TSK-M54 bagian B (DEC-36): zevrigo-regtest mode faucet. 15 Des 2026 (pencipta: VPS netral, faucet ke PC): di namespace
     # node-penambang (RPC 127.0.0.1:28801), mendengar 127.0.0.1:28805 (bawaan --http-bind) dan hanya dicapai cloudflared-faucet
     # di namespace yang sama; CF-Connecting-IP dipercaya hanya dari 127.0.0.1. Hidup hanya saat PC menyala.
@@ -212,7 +214,7 @@ services:
     restart: unless-stopped
 
   cloudflared-faucet:
-    profiles: ["pc"]
+    profiles: ["pc-faucet"]
     # 15 Des 2026: tunnel PC `zevrigo-regtest-faucet`, TERPISAH dari tunnel VPS `zevrigo` (satu token tidak boleh hidup di dua
     # tempat). Satu route: zevrigo-regtest-faucet.zevrigo.online -> http://127.0.0.1:28805. Token hanya di PC:
     # ${HOME}/zevrigo-regtest/rahasia/tunnel-faucet.env (izin 600, satu baris TUNNEL_TOKEN=); required: false agar compose
