@@ -55,8 +55,8 @@ port router, lewat satu tunnel `zevrigo` (layanan `cloudflared-zevrigo`, domain 
 Token disimpan di luar repo, di VPS: `~/zevrigo-regtest/rahasia/tunnel.env` (izin `600`, satu baris `TUNNEL_TOKEN=` diikuti token dari dasbor
 Cloudflare). Route tipe HTTP: explorer `zevrigo-regtest-explorer.zevrigo.online` ke `localhost:28802`, seed P2P WebSocket
 `zevrigo-regtest-seed-p2p.zevrigo.online` ke `localhost:28803`, gerbang RPC untuk wallet peserta (hanya metode aman, tanpa menambang)
-`zevrigo-regtest-gerbang-rpc.zevrigo.online` ke `localhost:28804`, Faucet `zevrigo-regtest-faucet.zevrigo.online` sejak 15 Desember 2026 berjalan di PC pencipta dengan tunnel sendiri
-(`cloudflared-faucet`, token `~/zevrigo-regtest/rahasia/tunnel-faucet.env` di PC) ke `127.0.0.1:28805`.
+`zevrigo-regtest-gerbang-rpc.zevrigo.online` ke `localhost:28804`, Faucet `zevrigo-regtest-faucet.zevrigo.online` sejak 16 Desember 2026 berjalan di VPS faucet sendiri (profile `faucet`:
+`node-faucet`, `faucet`, `cloudflared-faucet`; token `~/zevrigo-regtest/rahasia/tunnel-faucet.env` di VPS itu) ke `127.0.0.1:28805`.
 
 Jaringan demo berjalan di komputer pencipta dan di VPS resmi (TSK-M65, DEC-38), dipilih dengan profile compose. Tanpa
 `COMPOSE_PROFILES` tidak ada layanan publik yang dinyalakan. **Setiap VPS resmi memakai susunan yang sama persis** (profile
@@ -77,8 +77,8 @@ cd ~/zevrigo-regtest/susunan && docker compose up -d --no-build
 ```
 
 RPC dan P2P TCP node tidak terbuka, explorer dan seed hanya bisa dicapai lewat tunnel, dan batas laju explorer berlaku per
-pengunjung (`--trust-proxy`). Selain seed, dua node operator jaringan demo di PC (`node-penambang`, yang juga
-dipakai faucet, dan `node-treasury`) berjalan di container sendiri dan tersambung ke seed lewat alamat publik, sama seperti
+pengunjung (`--trust-proxy`). Selain seed, node operator jaringan demo (`node-penambang` dan `node-treasury` di PC,
+`node-faucet` di VPS faucet) berjalan di container sendiri dan tersambung ke seed lewat alamat publik, sama seperti
 peserta. Layanan `miner-berkala` di node penambang menambang satu blok regtest setiap 120 detik (waktu blok target),
 sehingga explorer publik terus menampilkan blok baru. Jeda bisa diganti dengan `ZVRG_JEDA=<detik>` saat `up`, dan layanan ini
 bisa dihentikan sendiri dengan `COMPOSE_PROFILES=pc docker compose -f compose.yaml -f compose.publik.yaml stop miner-berkala`. Rancangan jaringan

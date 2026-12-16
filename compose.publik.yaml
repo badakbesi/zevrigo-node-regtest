@@ -5,9 +5,9 @@
 #   demo  SUSUNAN VPS RESMI (TSK-M76, DEC-47), NETRAL sejak 15 Des 2026 (pencipta): node (seed), explorer, gerbang-rpc,
 #         cloudflared-zevrigo. VPS tidak memegang wallet atau frasa dan tidak menambang.
 #   pc    komputer pencipta: node-penambang + miner-berkala, node-treasury (kunci kantong treasury tidak pernah di VPS)
-#   pc-faucet  faucet + cloudflared-faucet di PC (wallet faucet tidak pernah di VPS). Profile TERPISAH dan sengaja tidak
-#         ikut `pc`: dinyalakan hanya sesudah wallet faucet lama dipindah ke volume PC (pencipta 15 Des 17.18: faucet nanti),
-#         kalau tidak faucet membuat wallet BARU kosong. Nyalakan: COMPOSE_PROFILES=pc,pc-faucet
+#   faucet  VPS FAUCET sendiri (16 Des 2026, pencipta; bukan VPS seed): node-faucet + faucet + cloudflared-faucet. Wallet faucet
+#         hanya di VPS ini (volume zvrg-faucet-dompet), tidak di VPS seed. Dinyalakan sesudah wallet lama disalin ke volume itu,
+#         kalau tidak faucet membuat wallet BARU kosong. ~/zevrigo-regtest/susunan/.env: scripts/vps-faucet.env.contoh
 #
 # VPS resmi: berkas ini dan compose.yaml disalin apa adanya (scripts/vps-resmi-pasang.sh) ke ~/zevrigo-regtest/susunan, dan semua pilihan dibaca
 # dari ~/zevrigo-regtest/susunan/.env (contoh scripts/vps-resmi.env.contoh: COMPOSE_FILE, COMPOSE_PROFILES, ZVRG_HOST_SEED). Perintahnya
@@ -29,9 +29,9 @@
 #   zevrigo-regtest-explorer.zevrigo.online    -> localhost:28802   explorer
 #   zevrigo-regtest-seed-p2p.zevrigo.online    -> localhost:28803   seed P2P WebSocket (TLS diputus Cloudflare) = ZVRG_HOST_SEED
 #   zevrigo-regtest-gerbang-rpc.zevrigo.online -> localhost:28804   gerbang RPC wallet peserta (TSK-M53)
-# Faucet TIDAK di tunnel ini sejak 15 Des 2026: tunnel PC sendiri `zevrigo-regtest-faucet` (layanan cloudflared-faucet), token di
-# ${HOME}/zevrigo-regtest/rahasia/tunnel-faucet.env PC (izin 600), satu route:
-#   zevrigo-regtest-faucet.zevrigo.online      -> http://127.0.0.1:28805 faucet demo (TSK-M54), namespace node-penambang PC
+# Faucet TIDAK di tunnel ini sejak 15 Des 2026: tunnel sendiri `zevrigo-regtest-faucet` di VPS faucet (layanan cloudflared-faucet),
+# token ${HOME}/zevrigo-regtest/rahasia/tunnel-faucet.env VPS faucet (izin 600), satu route:
+#   zevrigo-regtest-faucet.zevrigo.online      -> http://127.0.0.1:28805 faucet demo (TSK-M54), namespace node-faucet
 # Blog resmi tidak di VPS (Q186): https://zevrigo.online.
 #
 # Node lain bergabung dengan --seed-resmi (Q191, DEC-43: seed bawaan node, alamat dan PeerId di dalam node), atau dengan alamat:
@@ -51,11 +51,11 @@
 #
 # Jaringan demo (DEC-34, TSK-M47): node operator di container dan volume sendiri, tersambung ke seed resmi bawaan lewat alamat
 # publik (internet dan Cloudflare, seperti peserta):
-#   node-penambang  tempat miner-berkala dan faucet (PC)      node-treasury  wallet treasury (PC)
-# node-faucet, node-pengamat, dan penambang-cadangan di VPS ditiadakan 15 Des 2026 (VPS netral, pencipta).
+#   node-penambang  tempat miner-berkala (PC)      node-treasury  wallet treasury (PC)      node-faucet  layanan faucet (VPS faucet)
+# node-faucet, node-pengamat, dan penambang-cadangan di VPS SEED ditiadakan 15 Des 2026 (VPS seed netral, pencipta).
 #
-# faucet (TSK-M54 bagian B): zevrigo-regtest mode faucet di namespace node-penambang (PC), wallet panas regtest di volume sendiri
-# (zvrg-faucet-dompet: faucet-frasa.txt dibuat sekali dan faucet-batas.json); satu wallet faucet, hanya di PC. Halaman
+# faucet (TSK-M54 bagian B): zevrigo-regtest mode faucet di namespace node-faucet (VPS faucet), wallet panas regtest di volume sendiri
+# (zvrg-faucet-dompet: faucet-frasa.txt dibuat sekali dan faucet-batas.json); satu wallet faucet, hanya di VPS faucet. Halaman
 # /faucet/ explorer memanggil faucet (--faucet-origin di bawah). Diisi ulang bertahap dari kantong Faucet treasury:
 #   COMPOSE_PROFILES=pc docker compose -f compose.yaml -f compose.publik.yaml exec node-treasury zevrigo-cli --datadir /data send \
 #     --dari <alamat kantong Faucet> --to <alamat faucet dari log: alamat faucet:> --amount 10000
@@ -186,11 +186,24 @@ services:
     stop_grace_period: 30s
     restart: unless-stopped
 
+  node-faucet:
+    profiles: ["faucet"]
+    # 16 Des 2026: node regtest sendiri di VPS faucet (tanpa RandomX, ±3 MiB), tersambung ke seed resmi bawaan (VPS Eropa).
+    image: zevrigo:regtest
+    pull_policy: never
+    command: *node-operator
+    volumes:
+      - zvrg-faucet:/data
+    mem_limit: 256m
+    cpus: 0.5
+    stop_grace_period: 30s
+    restart: unless-stopped
+
   faucet:
-    profiles: ["pc-faucet"]
-    # TSK-M54 bagian B (DEC-36): zevrigo-regtest mode faucet. 15 Des 2026 (pencipta: VPS netral, faucet ke PC): di namespace
-    # node-penambang (RPC 127.0.0.1:28801), mendengar 127.0.0.1:28805 (bawaan --http-bind) dan hanya dicapai cloudflared-faucet
-    # di namespace yang sama; CF-Connecting-IP dipercaya hanya dari 127.0.0.1. Hidup hanya saat PC menyala.
+    profiles: ["faucet"]
+    # TSK-M54 bagian B (DEC-36): zevrigo-regtest mode faucet. 16 Des 2026 (pencipta: VPS faucet sendiri): di namespace node-faucet
+    # (RPC 127.0.0.1:28801), mendengar 127.0.0.1:28805 (bawaan --http-bind) dan hanya dicapai cloudflared-faucet di namespace yang
+    # sama; CF-Connecting-IP dipercaya hanya dari 127.0.0.1.
     image: zevrigo:regtest
     pull_policy: never
     entrypoint: ["zevrigo-regtest"]
@@ -203,28 +216,28 @@ services:
       - 127.0.0.1
       - --allow-origin
       - https://zevrigo-regtest-explorer.zevrigo.online
-    network_mode: "service:node-penambang"
+    network_mode: "service:node-faucet"
     volumes:
       - zvrg-faucet-dompet:/data
     depends_on:
-      - node-penambang
+      - node-faucet
     mem_limit: 256m
     cpus: 0.5
     stop_grace_period: 10s
     restart: unless-stopped
 
   cloudflared-faucet:
-    profiles: ["pc-faucet"]
-    # 15 Des 2026: tunnel PC `zevrigo-regtest-faucet`, TERPISAH dari tunnel VPS `zevrigo` (satu token tidak boleh hidup di dua
-    # tempat). Satu route: zevrigo-regtest-faucet.zevrigo.online -> http://127.0.0.1:28805. Token hanya di PC:
-    # ${HOME}/zevrigo-regtest/rahasia/tunnel-faucet.env (izin 600, satu baris TUNNEL_TOKEN=); required: false agar compose
-    # tetap terbaca sebelum berkas itu ada.
+    profiles: ["faucet"]
+    # 16 Des 2026: tunnel `zevrigo-regtest-faucet` di VPS faucet, TERPISAH dari tunnel VPS seed `zevrigo` (satu token tidak boleh hidup
+    # di dua tempat). Satu route: zevrigo-regtest-faucet.zevrigo.online -> http://127.0.0.1:28805. Token hanya di VPS faucet:
+    # ${HOME}/zevrigo-regtest/rahasia/tunnel-faucet.env (izin 600, satu baris TUNNEL_TOKEN=); required: false agar compose tetap
+    # terbaca di mesin lain.
     image: cloudflare/cloudflared@sha256:4955524aeaa379e154023d5a027c250f7b35041a2e7e950cf13f144bc9b9c5ba
     command: ["tunnel", "--no-autoupdate", "run"]
     env_file:
       - path: ${HOME}/zevrigo-regtest/rahasia/tunnel-faucet.env
         required: false
-    network_mode: "service:node-penambang"
+    network_mode: "service:node-faucet"
     depends_on:
       - faucet
     stop_grace_period: 30s
@@ -233,4 +246,5 @@ services:
 volumes:
   zvrg-penambang:
   zvrg-treasury:
+  zvrg-faucet:
   zvrg-faucet-dompet:
